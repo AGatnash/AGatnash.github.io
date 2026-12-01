@@ -1,6 +1,8 @@
 ---
 // The square-Kufic logo drawn as a grid of cells in a faint dot field.
-// Cells assemble on load and drift away from the pointer or finger, then settle.
+// On load the dots rise into the letters, written right to left with the letter
+// dots placed last. Cells drift from the pointer, a tap sends a ripple, and a
+// faint shimmer passes over the field now and then.
 ---
 
 <canvas
@@ -58,11 +60,109 @@
   const LOGO_ROWS = LOGO.length;
   const LOGO_COLS = LOGO[0].length;
 
-  function readColour(name: string) {
-    return getComputedStyle(document.documentElement)
-      .getPropertyValue(name)
-      .trim();
+  // Timing, in milliseconds.
+  const INTRO_DELAY = 250; // pause before writing starts
+  const STROKE_STEP = 8; // per cell along a stroke
+  const STROKE_GAP = 260; // between the starts of successive strokes
+  const RISE = 420; // a dot growing into a tile
+  const DOT_GAP = 70; // between letter dots, which land after the strokes
+  const SHIMMER_EVERY = [7000, 11000]; // random gap between shimmers
+  const SHIMMER_LENGTH = 2600;
+  const RIPPLE_LENGTH = 1100;
+
+  const NEIGHBOURS = [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+  ];
+
+  // When each logo cell appears, worked out once from the logo itself.
+  // Strokes are written right to left, each flowing out from its rightmost
+  // cell; the small 3x3 letter dots are placed afterwards, also right to left.
+  const BIRTH: number[][] = (() => {
+    const birth = LOGO.map(row => Array.from(row, () => 0));
+    const seen = LOGO.map(row => Array.from(row, () => false));
+    const parts: { cells: number[][]; maxCol: number }[] = [];
+    for (let r = 0; r < LOGO_ROWS; r++) {
+      for (let c = 0; c < LOGO_COLS; c++) {
+        if (LOGO[r][c] !== "1" || seen[r][c]) continue;
+        const cells: number[][] = [];
+        const stack = [[r, c]];
+        seen[r][c] = true;
+        while (stack.length) {
+          const [a, b] = stack.pop()!;
+          cells.push([a, b]);
+          for (const [da, db] of NEIGHBOURS) {
+            const x = a + da;
+            const y = b + db;
+            if (
+              x >= 0 &&
+              x < LOGO_ROWS &&
+              y >= 0 &&
+              y < LOGO_COLS &&
+              LOGO[x][y] === "1" &&
+              !seen[x][y]
+            ) {
+              seen[x][y] = true;
+              stack.push([x, y]);
+            }
+          }
+        }
+        parts.push({ cells, maxCol: Math.max(...cells.map(p => p[1])) });
+      }
+    }
+    const byRightEdge = (a: { maxCol: number }, b: { maxCol: number }) =>
+      b.maxCol - a.maxCol;
+    const strokes = parts.filter(p => p.cells.length > 9).sort(byRightEdge);
+    const dots = parts.filter(p => p.cells.length <= 9).sort(byRightEdge);
+
+    let strokesEnd = 0;
+    strokes.forEach((part, index) => {
+      const start = index * STROKE_GAP;
+      const key = (a: number, b: number) => a * 1000 + b;
+      const inPart = new Set(part.cells.map(([a, b]) => key(a, b)));
+      const seed = part.cells.reduce((best, p) =>
+        p[1] > best[1] || (p[1] === best[1] && p[0] < best[0]) ? p : best
+      );
+      const dist = new Map([[key(seed[0], seed[1]), 0]]);
+      const queue = [seed];
+      for (let i = 0; i < queue.length; i++) {
+        const [a, b] = queue[i];
+        const d = dist.get(key(a, b))!;
+        birth[a][b] = start + d * STROKE_STEP;
+        strokesEnd = Math.max(strokesEnd, birth[a][b]);
+        for (const [da, db] of NEIGHBOURS) {
+          const k = key(a + da, b + db);
+          if (inPart.has(k) && !dist.has(k)) {
+            dist.set(k, d + 1);
+            queue.push([a + da, b + db]);
+          }
+        }
+      }
+    });
+    dots.forEach((part, index) => {
+      const start = strokesEnd - 120 + index * DOT_GAP;
+      part.cells.forEach(([a, b], k) => (birth[a][b] = start + (k % 3) * 12));
+    });
+    return birth;
+  })();
+  const INTRO_LENGTH = INTRO_DELAY + Math.max(...BIRTH.flat()) + RISE;
+
+  function parseRgb(value: string, fallback: number[]) {
+    const parts = value.split(",").map(v => parseFloat(v));
+    return parts.length === 3 && parts.every(n => !Number.isNaN(n))
+      ? parts
+      : fallback;
   }
+  function mix(a: number[], b: number[], t: number) {
+    return a.map((v, i) => Math.round(v + (b[i] - v) * t));
+  }
+  const rgb = (c: number[], alpha = 1) =>
+    `rgba(${c[0]},${c[1]},${c[2]},${alpha})`;
+  const easeOutBack = (t: number) =>
+    1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2);
+  const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
 
   function start(canvas: HTMLCanvasElement) {
     if (canvas.dataset.ready) return;
@@ -79,6 +179,8 @@
     let size = 0;
     let count = 0;
     let on = new Uint8Array(0);
+    let tint = new Uint8Array(0);
+    let born = new Float32Array(0);
     let hx = new Float32Array(0);
     let hy = new Float32Array(0);
     let px = new Float32Array(0);
@@ -86,10 +188,15 @@
     let vx = new Float32Array(0);
     let vy = new Float32Array(0);
     let pointer = { x: -1e4, y: -1e4 };
+    let ripples: { x: number; y: number; t: number }[] = [];
+    let shimmerAt = -1;
+    let shimmerTimer = 0;
+    // With reduced motion the logo is simply there; no writing, ripple or shimmer.
+    let introStart = reduceMotion ? -1e9 : 0;
     let running = false;
-    let first = true;
-    let ink = "28, 28, 26";
-    let accent = "46, 134, 200";
+    let visible = true;
+    let ink = [28, 28, 26];
+    let tiles: number[][] = [];
 
     function build() {
       W = canvas.clientWidth;
@@ -108,6 +215,8 @@
 
       count = cols * rows;
       on = new Uint8Array(count);
+      tint = new Uint8Array(count);
+      born = new Float32Array(count);
       hx = new Float32Array(count);
       hy = new Float32Array(count);
       px = new Float32Array(count);
@@ -119,27 +228,37 @@
         for (let c = 0; c < cols; c++, i++) {
           const lr = r - padRows;
           const lc = c - padCols;
-          on[i] =
+          const inLogo =
             lr >= 0 &&
             lr < LOGO_ROWS &&
             lc >= 0 &&
             lc < LOGO_COLS &&
-            LOGO[lr][lc] === "1"
-              ? 1
-              : 0;
-          hx[i] = c * size;
-          hy[i] = r * size;
-          const scatter = first && on[i] && !reduceMotion;
-          px[i] = scatter ? Math.random() * W : hx[i];
-          py[i] = scatter ? Math.random() * H : hy[i];
+            LOGO[lr][lc] === "1";
+          on[i] = inLogo ? 1 : 0;
+          if (inLogo) {
+            born[i] = BIRTH[lr][lc];
+            // Glazed-tile variation: most tiles take the base blue, some a shade either side.
+            const k = (((lr * 73856093) ^ (lc * 19349663)) >>> 0) % 10;
+            tint[i] = k < 6 ? 0 : k < 8 ? 1 : 2;
+          }
+          hx[i] = px[i] = c * size;
+          hy[i] = py[i] = r * size;
         }
       }
-      first = false;
     }
 
     function readTheme() {
-      ink = readColour("--color-text-base") || ink;
-      accent = readColour("--color-accent") || accent;
+      const css = getComputedStyle(document.documentElement);
+      ink = parseRgb(css.getPropertyValue("--color-text-base"), ink);
+      const accent = parseRgb(
+        css.getPropertyValue("--color-accent"),
+        [46, 134, 200]
+      );
+      tiles = [
+        accent,
+        mix(accent, [255, 255, 255], 0.14),
+        mix(accent, [0, 0, 0], 0.12),
+      ];
     }
 
     // Physics runs in fixed 60 Hz steps so the motion feels the same on any display.
@@ -174,27 +293,77 @@
       return moving;
     }
 
-    function draw(radius: number) {
+    function draw(now: number, radius: number) {
       ctx!.clearRect(0, 0, W, H);
-      const cell = size * 0.86;
+      const half = size / 2;
+      const tile = size * 0.86;
       const dot = size * 0.24;
-      const dotOffset = size * 0.38;
-      ctx!.fillStyle = `rgba(${accent}, 1)`;
-      for (let i = 0; i < count; i++) {
-        if (on[i]) ctx!.fillRect(px[i], py[i], cell, cell);
+      const t = now - introStart - INTRO_DELAY;
+
+      // Ripple rings as [x, y, current radius, strength].
+      const rings = ripples.map(r => {
+        const age = (now - r.t) / RIPPLE_LENGTH;
+        return [r.x, r.y, age * Math.max(W, H) * 0.9, 1 - age];
+      });
+      const band = size * 5;
+
+      // Shimmer: a soft diagonal band crossing right to left.
+      let shimmerX = -1e4;
+      if (shimmerAt > 0) {
+        const p = (now - shimmerAt) / SHIMMER_LENGTH;
+        shimmerX = W + 120 - p * (W + 240);
       }
+
       for (let i = 0; i < count; i++) {
-        if (on[i]) continue;
-        const near = Math.max(
-          0,
-          1 - Math.hypot(hx[i] - pointer.x, hy[i] - pointer.y) / radius
-        );
-        ctx!.fillStyle = `rgba(${ink}, ${0.1 + near * 0.35})`;
-        ctx!.fillRect(px[i] + dotOffset, py[i] + dotOffset, dot, dot);
+        const cx = px[i] + half;
+        const cy = py[i] + half;
+
+        let wave = 0;
+        for (const [rx, ry, rr, strength] of rings) {
+          const off = Math.abs(
+            Math.hypot(hx[i] + half - rx, hy[i] + half - ry) - rr
+          );
+          if (off < band) wave = Math.max(wave, (1 - off / band) * strength);
+        }
+        let glow = 0;
+        if (shimmerX > -1e3) {
+          const off = hx[i] + hy[i] * 0.45 - shimmerX;
+          glow = Math.exp(-(off * off) / (2 * 34 * 34));
+        }
+
+        const local = on[i] ? t - born[i] : -1;
+        if (on[i] && local >= 0) {
+          // A dot rising into a tile, with a slight overshoot.
+          const p = Math.min(1, local / RISE);
+          const grow = easeOutBack(p);
+          const side = (dot + (tile - dot) * grow) * (1 + 0.32 * wave);
+          const lift = (1 - easeOutCubic(p)) * size * 0.9;
+          const colour = mix(
+            tiles[tint[i]],
+            [255, 255, 255],
+            0.28 * wave + 0.1 * glow
+          );
+          ctx!.fillStyle = rgb(colour, 0.35 + 0.65 * Math.min(1, p * 1.6));
+          ctx!.fillRect(cx - side / 2, cy - side / 2 + lift, side, side);
+        } else {
+          // The faint dot field, including logo cells not yet written.
+          const near = Math.max(
+            0,
+            1 - Math.hypot(hx[i] - pointer.x, hy[i] - pointer.y) / radius
+          );
+          const alpha = Math.min(
+            0.85,
+            0.1 + near * 0.35 + wave * 0.45 + glow * 0.16
+          );
+          const side = dot * (1 + 1.3 * wave);
+          ctx!.fillStyle = rgb(ink, alpha);
+          ctx!.fillRect(cx - side / 2, cy - side / 2, side, side);
+        }
       }
     }
 
     function frame(now: number) {
+      if (!introStart) introStart = now;
       const radius = Math.max(36, W * 0.11);
       carry += Math.min(now - (last || now - STEP), 100);
       last = now;
@@ -206,9 +375,21 @@
         steps++;
       }
       if (steps === 0) moving = true;
-      draw(radius);
 
-      if (moving || pointer.x > -1e3) {
+      ripples = ripples.filter(r => now - r.t < RIPPLE_LENGTH);
+      if (shimmerAt > 0 && now - shimmerAt > SHIMMER_LENGTH) {
+        shimmerAt = -1;
+        scheduleShimmer();
+      }
+      draw(now, radius);
+
+      const busy =
+        moving ||
+        pointer.x > -1e3 ||
+        ripples.length > 0 ||
+        shimmerAt > 0 ||
+        now - introStart < INTRO_LENGTH;
+      if (busy && visible) {
         requestAnimationFrame(frame);
       } else {
         running = false;
@@ -218,14 +399,31 @@
     }
 
     function wake() {
-      if (running) return;
+      if (running || !visible) return;
       running = true;
       requestAnimationFrame(frame);
     }
 
-    function setPointer(e: PointerEvent) {
+    function scheduleShimmer() {
+      if (reduceMotion) return;
+      clearTimeout(shimmerTimer);
+      const [lo, hi] = SHIMMER_EVERY;
+      shimmerTimer = window.setTimeout(
+        () => {
+          if (!visible || document.hidden) return scheduleShimmer();
+          shimmerAt = performance.now();
+          wake();
+        },
+        lo + Math.random() * (hi - lo)
+      );
+    }
+
+    function localPoint(e: PointerEvent) {
       const box = canvas.getBoundingClientRect();
-      pointer = { x: e.clientX - box.left, y: e.clientY - box.top };
+      return { x: e.clientX - box.left, y: e.clientY - box.top };
+    }
+    function setPointer(e: PointerEvent) {
+      pointer = localPoint(e);
       wake();
     }
     function clearPointer() {
@@ -234,7 +432,15 @@
     }
 
     canvas.addEventListener("pointermove", setPointer);
-    canvas.addEventListener("pointerdown", setPointer);
+    canvas.addEventListener("pointerdown", e => {
+      if (!reduceMotion) {
+        ripples = [
+          ...ripples.slice(-3),
+          { ...localPoint(e), t: performance.now() },
+        ];
+      }
+      setPointer(e);
+    });
     canvas.addEventListener("pointerleave", clearPointer);
     canvas.addEventListener("pointercancel", clearPointer);
     canvas.addEventListener("pointerup", e => {
@@ -248,6 +454,12 @@
       }
     }).observe(canvas);
 
+    // Pause entirely while the logo is scrolled out of view.
+    new IntersectionObserver(entries => {
+      visible = entries[0].isIntersecting;
+      if (visible) wake();
+    }).observe(canvas);
+
     new MutationObserver(() => {
       readTheme();
       wake();
@@ -259,6 +471,7 @@
     readTheme();
     build();
     wake();
+    scheduleShimmer();
   }
 
   function init() {
