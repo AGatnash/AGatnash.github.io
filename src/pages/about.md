@@ -3,20 +3,16 @@ layout: ../layouts/AboutLayout.astro
 title: "About"
 ---
 
-I'm co-founder and Executive Director of [Kawaakibi Foundation](http://kawaakibi.org/), a MENA human rights organisation. I also built [Silkworm](https://usesilkworm.com/), an AI legal tool for UK criminal barristers. My career has taken me from mechanical engineering and deep-tech startups to civil society and emerging technologies, but the common thread has been building systems that solve difficult problems.
+I co-founded [Kawaakibi Foundation](https://kawaakibi.org/), a MENA human rights organisation. I also built [Silkworm](https://usesilkworm.com/), an AI legal tool for UK criminal barristers. My career has taken me from mechanical engineering and deep-tech startups to civil society and emerging technologies, but the common thread has been building systems that solve difficult problems.
 
 My book, [The Middle East Crisis Factory](https://menacrisisfactory.com/), is a primer on our region's past and how the vicious cycle of terrorism, tyranny and foreign intervention was born, as well as how we can build a better future.
 
 Before all of this I was a mechanical engineer, doing product design/development in both startups and FTSE500 companies.
 
-<div>
-  <img src="/assets/dev.svg" class="sm:w-1/2 mx-auto" alt="coding dev illustration">
-</div>
-
 ## Roles and projects
 
 <details>
-<summary><strong>Kawaakibi Foundation</strong> - Co-founder and Executive Director</summary>
+<summary><strong>Kawaakibi Foundation</strong> - Co-founder</summary>
 
 We work on long-term systems change and collective liberation in the MENA region, by envisioning and implementing projects that have a potentially revolutionary impact on the state of human rights.
 
