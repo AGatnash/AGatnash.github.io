@@ -17,10 +17,10 @@ export interface Props {
 const { currentPage, totalPages, paginatedPosts } = Astro.props;
 ---
 
-<Layout title={`Posts | ${SITE.title}`}>
+<Layout title={`Writing | ${SITE.title}`}>
   <Header activeNav="posts" />
-  <Main pageTitle="Posts" pageDesc="All the articles I've posted.">
-    <ul>
+  <Main pageTitle="Writing">
+    <ul class="mt-8">
       {
         paginatedPosts.map(({ data, id }) => (
           <Card href={`/posts/${id}/`} frontmatter={data} />

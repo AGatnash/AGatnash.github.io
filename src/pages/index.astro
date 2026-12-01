@@ -3,159 +3,121 @@ import { getCollection } from "astro:content";
 import Layout from "@layouts/Layout.astro";
 import Header from "@components/Header.astro";
 import Footer from "@components/Footer.astro";
-import LinkButton from "@components/LinkButton.astro";
-import Hr from "@components/Hr.astro";
-import Card from "@components/Card";
-import Socials from "@components/Socials.astro";
+import KuficGrid from "@components/KuficGrid.astro";
 import getSortedPosts from "@utils/getSortedPosts";
-import { SITE, SOCIALS } from "@config";
+import { SITE } from "@config";
 
 const posts = await getCollection("blog");
-
 const sortedPosts = getSortedPosts(posts);
-const recentPosts = sortedPosts.filter(({ data }) => !data.featured);
 const homepageTitle = `${SITE.author} — Institution builder, strategic operator and founder`;
-
-const socialCount = SOCIALS.filter(social => social.active).length;
 ---
 
 <Layout title={homepageTitle}>
   <Header />
-  <main id="main-content">
-    <section id="hero">
-      <h1>Ahmed Gatnash</h1>
-      <a
-        target="_blank"
-        href="/rss.xml"
-        class="rss-link"
-        aria-label="rss feed"
-        title="RSS Feed"
-      >
-        <svg xmlns="http://www.w3.org/2000/svg" class="rss-icon"
-          ><path
-            d="M19 20.001C19 11.729 12.271 5 4 5v2c7.168 0 13 5.832 13 13.001h2z"
-          ></path><path
-            d="M12 20.001h2C14 14.486 9.514 10 4 10v2c4.411 0 8 3.589 8 8.001z"
-          ></path><circle cx="6" cy="18" r="2"></circle>
-        </svg>
-        <span class="sr-only">RSS Feed</span>
-      </a>
+  <main id="main-content" class="home">
+    <KuficGrid />
 
-      <p>
-        I build institutions, programmes and products for complex, high-stakes
-        environments.
-      </p>
-      <p>
-        I'm co-founder and Executive Director of
-        <LinkButton
-          className="underline decoration-dashed underline-offset-4 hover:text-skin-accent"
-          href="https://kawaakibi.org/">Kawaakibi Foundation</LinkButton
-        >, a human rights organisation working on creative initiatives that make
-        a meaningful long-term difference to the global struggle for human
-        rights and dignity. I also built
-        <LinkButton
-          className="underline decoration-dashed underline-offset-4 hover:text-skin-accent"
-          href="https://usesilkworm.com/">Silkworm</LinkButton
-        >, an AI legal tool for UK criminal barristers.
-      </p>
-      <p>
-        My book,
-        <LinkButton
-          className="underline decoration-dashed underline-offset-4 hover:text-skin-accent"
-          href="https://menacrisisfactory.com"
-          >The Middle East Crisis Factory</LinkButton
-        >, is a primer on our region's past and how the vicious cycle of
-        terrorism, tyranny and foreign intervention was born, as well as how we
-        can build a better future.
-      </p>
-      <p>
-        Full bio <LinkButton
-          className="underline decoration-dashed underline-offset-4 hover:text-skin-accent"
-          href="https://gatnash.com/about/">here</LinkButton
-        >.
-      </p>
+    <h1>Ahmed Gatnash</h1>
+    <p class="lede">
+      I build institutions, programmes and products for complex, high-stakes
+      environments.
+    </p>
+
+    <dl class="bio">
+      <div>
+        <dt>Now</dt>
+        <dd>
+          Advising the <a class="ink-link" href="https://aeinstein.org/"
+            >Albert Einstein Institution</a
+          > on strategy. Building <a
+            class="ink-link"
+            href="https://usesilkworm.com/">Silkworm</a
+          >, an AI tool for UK criminal barristers. Researching how to supervise
+          AI agents at scale, and how AI concentrates power.
+        </dd>
+      </div>
+      <div>
+        <dt>Before</dt>
+        <dd>
+          Founded <a class="ink-link" href="https://kawaakibi.org/"
+            >Kawaakibi Foundation</a
+          >. Wrote <a class="ink-link" href="https://menacrisisfactory.com"
+            ><i>The Middle East Crisis Factory</i></a
+          >.
+        </dd>
+      </div>
+    </dl>
+
+    <section class="writing" aria-labelledby="writing-heading">
+      <h2 id="writing-heading">Writing</h2>
+      <ul>
+        {
+          sortedPosts.slice(0, SITE.postPerIndex).map(({ data, id }) => (
+            <li>
+              <a href={`/posts/${id}/`}>
+                <span class="title">{data.title}</span>
+                <span class="year">{data.pubDatetime.getFullYear()}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
       {
-        // only display if at least one social link is enabled
-        socialCount > 0 && (
-          <div class="social-wrapper">
-            <div class="social-links">Find me online:</div>
-            <Socials />
-          </div>
+        sortedPosts.length > SITE.postPerIndex && (
+          <a class="all" href="/posts/">
+            All writing
+          </a>
         )
       }
     </section>
-
-    <Hr />
-
-    {
-      recentPosts.length > 0 && (
-        <section id="recent-posts">
-          <h2>Recent Posts</h2>
-          <ul>
-            {recentPosts.map(
-              ({ data, id }, index) =>
-                index < SITE.postPerIndex && (
-                  <Card
-                    href={`/posts/${id}/`}
-                    frontmatter={data}
-                    secHeading={false}
-                  />
-                )
-            )}
-          </ul>
-        </section>
-      )
-    }
-
-    <div class="all-posts-btn-wrapper">
-      <LinkButton href="/posts/">
-        All Posts
-        <svg xmlns="http://www.w3.org/2000/svg"
-          ><path
-            d="m11.293 17.293 1.414 1.414L19.414 12l-6.707-6.707-1.414 1.414L15.586 11H6v2h9.586z"
-          ></path>
-        </svg>
-      </LinkButton>
-    </div>
   </main>
-
   <Footer />
 </Layout>
 
 <style>
-  /* ===== Hero Section ===== */
-  #hero {
-    @apply pb-6 pt-8;
+  .home {
+    @apply pt-4 lg:pt-14;
   }
-  #hero h1 {
-    @apply my-4 inline-block text-3xl font-bold sm:my-8 sm:text-5xl;
+  h1 {
+    @apply mb-3 mt-5 text-[2rem] leading-tight lg:mb-4 lg:mt-7 lg:text-5xl;
   }
-  #hero .rss-link {
-    @apply mb-6;
+  .lede {
+    @apply mb-7 text-skin-soft lg:mb-8 lg:text-[1.3125rem];
   }
-  #hero .rss-icon {
-    @apply mb-2 h-6 w-6 scale-110 fill-skin-accent sm:mb-3 sm:scale-125;
+  .bio {
+    @apply mb-12 space-y-5 text-skin-soft lg:mb-14 lg:space-y-4 lg:text-[1.25rem];
   }
-  #hero p {
-    @apply my-2;
+  .bio dt {
+    @apply mb-0.5 text-[0.875rem] text-skin-muted lg:mb-0 lg:pt-[0.2rem] lg:text-base;
   }
-  .social-wrapper {
-    @apply mt-4 flex flex-col sm:flex-row sm:items-center;
+  .bio dd {
+    @apply m-0;
   }
-  .social-links {
-    @apply mb-1 mr-2 whitespace-nowrap sm:mb-0;
+  @media (min-width: 1024px) {
+    .bio > div {
+      display: grid;
+      grid-template-columns: 5.25rem minmax(0, 1fr);
+    }
   }
-
-  /* ===== Featured & Recent Posts Sections ===== */
-  #featured,
-  #recent-posts {
-    @apply pb-6 pt-12;
+  .writing h2 {
+    @apply mb-2 text-[0.875rem] font-normal tracking-normal text-skin-muted lg:text-base;
   }
-  #featured h2,
-  #recent-posts h2 {
-    @apply text-2xl font-semibold tracking-wide;
+  .writing ul {
+    @apply border-b border-skin-line;
   }
-  .all-posts-btn-wrapper {
-    @apply my-8 text-center;
+  .writing li {
+    @apply border-t border-skin-line;
+  }
+  .writing li a {
+    @apply flex items-baseline justify-between gap-6 py-3 text-skin-base no-underline lg:py-3.5 lg:text-[1.1875rem];
+  }
+  .writing li a:hover .title {
+    @apply underline decoration-skin-accent decoration-1 underline-offset-[5px];
+  }
+  .writing .year {
+    @apply shrink-0 text-[0.9375rem] tabular-nums text-skin-muted;
+  }
+  .writing .all {
+    @apply mt-4 inline-block text-[0.9375rem] text-skin-muted no-underline hover:text-skin-base;
   }
 </style>

@@ -47,52 +47,27 @@ const layoutProps = {
 ---
 
 <Layout {...layoutProps}>
-  <Header />
+  <Header activeNav="posts" />
 
-  <div class="mx-auto flex w-full max-w-3xl justify-start px-2">
-    <button
-      class="focus-outline mb-2 mt-8 flex hover:opacity-75"
-      onclick="(() => (history.length === 1) ? window.location = '/' : history.back())()"
-    >
-      <svg xmlns="http://www.w3.org/2000/svg"
-        ><path
-          d="M13.293 6.293 7.586 12l5.707 5.707 1.414-1.414L10.414 12l4.293-4.293z"
-        ></path>
-      </svg><span>Go back</span>
-    </button>
-  </div>
   <main id="main-content">
+    <a href="/posts/" class="back-link">← Writing</a>
     <h1 transition:name={slugifyStr(title)} class="post-title">{title}</h1>
     <Datetime
       pubDatetime={pubDatetime}
       modDatetime={modDatetime}
       size="lg"
-      className="my-2"
+      className="mt-3"
     />
-    <article id="article" class="prose mx-auto mt-8 max-w-3xl">
+    <article id="article" class="prose mt-10">
       <Content />
     </article>
 
-    <ul class="my-8">
-      {tags.map(tag => <Tag tag={slugifyStr(tag)} />)}
-    </ul>
-
-    <div
-      class="flex flex-col-reverse items-center justify-between gap-6 sm:flex-row-reverse sm:items-end sm:gap-4"
-    >
-      <button
-        id="back-to-top"
-        class="focus-outline whitespace-nowrap py-1 hover:opacity-75"
-      >
-        <svg xmlns="http://www.w3.org/2000/svg" class="rotate-90">
-          <path
-            d="M13.293 6.293 7.586 12l5.707 5.707 1.414-1.414L10.414 12l4.293-4.293z"
-          ></path>
-        </svg>
-        <span>Back to Top</span>
-      </button>
-
+    <div class="post-end">
+      <ul class="tags">
+        {tags.map(tag => <Tag tag={slugifyStr(tag)} />)}
+      </ul>
       <ShareLinks />
+      <button id="back-to-top" class="focus-outline">Back to top</button>
     </div>
   </main>
   <Footer />
@@ -100,10 +75,22 @@ const layoutProps = {
 
 <style>
   main {
-    @apply mx-auto w-full max-w-3xl px-4 pb-12;
+    @apply pb-12 pt-6 lg:pt-20;
+  }
+  .back-link {
+    @apply mb-6 inline-block text-[0.9375rem] text-skin-muted no-underline hover:text-skin-base lg:mb-8;
+  }
+  .post-end {
+    @apply mt-12 space-y-3 border-t border-skin-line pt-6 text-[0.9375rem] text-skin-muted;
+  }
+  .tags {
+    @apply flex flex-wrap gap-x-4;
+  }
+  #back-to-top {
+    @apply text-skin-muted transition-colors hover:text-skin-base;
   }
   .post-title {
-    @apply text-2xl font-semibold text-skin-accent;
+    @apply text-[2rem] leading-[1.15] lg:text-[2.75rem];
   }
 </style>
 

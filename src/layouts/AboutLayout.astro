@@ -1,6 +1,5 @@
 ---
 import { SITE } from "@config";
-import Breadcrumbs from "@components/Breadcrumbs.astro";
 import Footer from "@components/Footer.astro";
 import Header from "@components/Header.astro";
 import Layout from "./Layout.astro";
@@ -19,12 +18,11 @@ const { frontmatter } = Astro.props;
 
 <Layout title={`${frontmatter.title} | ${SITE.title}`}>
   <Header activeNav="about" />
-  {!frontmatter.hideBreadcrumbs && <Breadcrumbs />}
   <main id="main-content">
-    <section id="about" class="prose mb-28 max-w-3xl prose-img:border-0">
+    <section id="about" class="prose pb-8 pt-8 prose-img:border-0 lg:pt-20">
       <h1
         class:list={[
-          "mt-8 text-2xl tracking-wider sm:mt-10 sm:text-3xl",
+          "!mb-8 text-[2rem] leading-tight lg:text-[2.5rem]",
           frontmatter.titleDir === "rtl" && "text-right",
         ]}
         dir={frontmatter.titleDir}

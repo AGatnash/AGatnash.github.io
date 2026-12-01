@@ -1,6 +1,4 @@
 ---
-import Breadcrumbs from "@components/Breadcrumbs.astro";
-
 interface StringTitleProp {
   pageTitle: string;
   pageDesc?: string;
@@ -17,7 +15,6 @@ export type Props = StringTitleProp | ArrayTitleProp;
 const { props } = Astro;
 ---
 
-<Breadcrumbs />
 <main id="main-content">
   {
     "titleTransition" in props ? (
@@ -31,18 +28,18 @@ const { props } = Astro;
       <h1>{props.pageTitle}</h1>
     )
   }
-  <p>{props.pageDesc}</p>
+  {props.pageDesc && <p class="page-desc">{props.pageDesc}</p>}
   <slot />
 </main>
 
 <style>
   #main-content {
-    @apply mx-auto w-full max-w-3xl px-4 pb-4;
+    @apply pb-4 pt-8 lg:pt-20;
   }
   #main-content h1 {
-    @apply text-2xl font-semibold sm:text-3xl;
+    @apply text-[2rem] leading-tight lg:text-[2.5rem];
   }
-  #main-content p {
-    @apply mb-6 mt-2 italic;
+  #main-content .page-desc {
+    @apply mb-8 mt-2 text-skin-muted;
   }
 </style>

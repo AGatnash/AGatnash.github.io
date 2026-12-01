@@ -16,14 +16,22 @@ module.exports = {
     // if one breakpoint is not enough for you
     screens: {
       sm: "640px",
+      lg: "1024px",
     },
 
     extend: {
       textColor: {
         skin: {
           base: withOpacity("--color-text-base"),
+          soft: withOpacity("--color-text-soft"),
+          muted: withOpacity("--color-muted"),
           accent: withOpacity("--color-accent"),
           inverted: withOpacity("--color-fill"),
+        },
+      },
+      textDecorationColor: {
+        skin: {
+          accent: withOpacity("--color-accent"),
         },
       },
       backgroundColor: {
@@ -55,7 +63,8 @@ module.exports = {
         transparent: "transparent",
       },
       fontFamily: {
-        mono: ["IBM Plex Mono", "monospace"],
+        serif: ["Newsreader", "Georgia", "serif"],
+        mono: ["ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "monospace"],
       },
 
       typography: {

@@ -1,0 +1,272 @@
+---
+// The square-Kufic logo drawn as a grid of cells in a faint dot field.
+// Cells assemble on load and drift away from the pointer or finger, then settle.
+---
+
+<canvas
+  class="kufic-grid"
+  data-kufic
+  role="img"
+  aria-label="Ahmed Gatnash written in square Kufic script"></canvas>
+
+<style>
+  .kufic-grid {
+    @apply block w-full;
+    /* Vertical scrolling still works when a swipe starts on the logo. */
+    touch-action: pan-y;
+    -webkit-tap-highlight-color: transparent;
+  }
+</style>
+
+<script>
+  // 33 rows x 57 columns, traced from public/logo.png (1 = filled cell).
+  const LOGO = [
+    "111001111111111111111111111111111111111111100111111111111",
+    "111001111111111111111111111111111111111111100111111111111",
+    "111001111111111111111111111111111111111111100111111111111",
+    "000000000000000000000000000000000000000011100111000000011",
+    "000000000000000000000000000000000000000011100111000000011",
+    "111111111111111111111111111111111111111111100111001110011",
+    "111111111111111111111111111111111111111111100111001110011",
+    "111111111111111111111111111111111111111111100111001110011",
+    "111000000000000000000000000000000000000000000111001110011",
+    "111000000000000000000000000000000000000000000111001110011",
+    "111001110011111111111110011111111001110011100111001110011",
+    "111001110011111111111110011111111001110011100111001110011",
+    "111001110011111111111110011111111001110011100111001110011",
+    "111000000000000000001110011100000000000000000111001110011",
+    "111000000000000000001110011100000000000000000111001110011",
+    "111001110011100111001110011111111001111111100111001111111",
+    "111001110011100111001110011111111001111111100111001111111",
+    "111001110011100111001110011111111001111111100111001111111",
+    "111000000000000000000000011100111001110011100111000000000",
+    "111000000000000000000000011100111001110011100111000000000",
+    "111001110011100111001111111111111111111111100111111111111",
+    "111001110011100111001111111111111111111111100111111111111",
+    "111001110011100111001111111111111111111111100111111111111",
+    "111001110011100111001110000000000000000000000000000000011",
+    "111001110011100111001110000000000000000000000000000000011",
+    "111001110011100111001110011111111001111111100111111111111",
+    "111001110011100111001110011111111001111111100111111111111",
+    "111001110011100111001110011111111001111111100111111111111",
+    "111001110011100111001110000000111001110011100000000000011",
+    "111001110011100111001110000000111001110011100000000000011",
+    "111111111111111111111110011111111111111111111111111111111",
+    "111111111111111111111110011111111111111111111111111111111",
+    "111111111111111111111110011111111111111111111111111111111",
+  ];
+  const LOGO_ROWS = LOGO.length;
+  const LOGO_COLS = LOGO[0].length;
+
+  function readColour(name: string) {
+    return getComputedStyle(document.documentElement)
+      .getPropertyValue(name)
+      .trim();
+  }
+
+  function start(canvas: HTMLCanvasElement) {
+    if (canvas.dataset.ready) return;
+    canvas.dataset.ready = "1";
+
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+
+    let W = 0;
+    let H = 0;
+    let size = 0;
+    let count = 0;
+    let on = new Uint8Array(0);
+    let hx = new Float32Array(0);
+    let hy = new Float32Array(0);
+    let px = new Float32Array(0);
+    let py = new Float32Array(0);
+    let vx = new Float32Array(0);
+    let vy = new Float32Array(0);
+    let pointer = { x: -1e4, y: -1e4 };
+    let running = false;
+    let first = true;
+    let ink = "28, 28, 26";
+    let accent = "46, 134, 200";
+
+    function build() {
+      W = canvas.clientWidth;
+      if (!W) return;
+      const padCols = 8;
+      const padRows = W < 520 ? 6 : 3;
+      const cols = LOGO_COLS + padCols * 2;
+      const rows = LOGO_ROWS + padRows * 2;
+      size = W / cols;
+      H = Math.round(rows * size);
+      canvas.style.height = `${H}px`;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      count = cols * rows;
+      on = new Uint8Array(count);
+      hx = new Float32Array(count);
+      hy = new Float32Array(count);
+      px = new Float32Array(count);
+      py = new Float32Array(count);
+      vx = new Float32Array(count);
+      vy = new Float32Array(count);
+      let i = 0;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++, i++) {
+          const lr = r - padRows;
+          const lc = c - padCols;
+          on[i] =
+            lr >= 0 &&
+            lr < LOGO_ROWS &&
+            lc >= 0 &&
+            lc < LOGO_COLS &&
+            LOGO[lr][lc] === "1"
+              ? 1
+              : 0;
+          hx[i] = c * size;
+          hy[i] = r * size;
+          const scatter = first && on[i] && !reduceMotion;
+          px[i] = scatter ? Math.random() * W : hx[i];
+          py[i] = scatter ? Math.random() * H : hy[i];
+        }
+      }
+      first = false;
+    }
+
+    function readTheme() {
+      ink = readColour("--color-text-base") || ink;
+      accent = readColour("--color-accent") || accent;
+    }
+
+    // Physics runs in fixed 60 Hz steps so the motion feels the same on any display.
+    const STEP = 1000 / 60;
+    let last = 0;
+    let carry = 0;
+
+    function step(radius: number) {
+      let moving = false;
+      for (let i = 0; i < count; i++) {
+        const dx = px[i] - pointer.x;
+        const dy = py[i] - pointer.y;
+        const d = Math.hypot(dx, dy);
+        if (d < radius && d > 0) {
+          const k = (1 - d / radius) * (on[i] ? 3 : 0.8);
+          vx[i] += (dx / d) * k;
+          vy[i] += (dy / d) * k;
+        }
+        vx[i] = (vx[i] + (hx[i] - px[i]) * 0.06) * 0.8;
+        vy[i] = (vy[i] + (hy[i] - py[i]) * 0.06) * 0.8;
+        px[i] += vx[i];
+        py[i] += vy[i];
+        if (
+          Math.abs(vx[i]) > 0.02 ||
+          Math.abs(vy[i]) > 0.02 ||
+          Math.abs(hx[i] - px[i]) > 0.05 ||
+          Math.abs(hy[i] - py[i]) > 0.05
+        ) {
+          moving = true;
+        }
+      }
+      return moving;
+    }
+
+    function draw(radius: number) {
+      ctx!.clearRect(0, 0, W, H);
+      const cell = size * 0.86;
+      const dot = size * 0.24;
+      const dotOffset = size * 0.38;
+      ctx!.fillStyle = `rgba(${accent}, 1)`;
+      for (let i = 0; i < count; i++) {
+        if (on[i]) ctx!.fillRect(px[i], py[i], cell, cell);
+      }
+      for (let i = 0; i < count; i++) {
+        if (on[i]) continue;
+        const near = Math.max(
+          0,
+          1 - Math.hypot(hx[i] - pointer.x, hy[i] - pointer.y) / radius
+        );
+        ctx!.fillStyle = `rgba(${ink}, ${0.1 + near * 0.35})`;
+        ctx!.fillRect(px[i] + dotOffset, py[i] + dotOffset, dot, dot);
+      }
+    }
+
+    function frame(now: number) {
+      const radius = Math.max(36, W * 0.11);
+      carry += Math.min(now - (last || now - STEP), 100);
+      last = now;
+      let moving = false;
+      let steps = 0;
+      while (carry >= STEP && steps < 4) {
+        moving = step(radius) || moving;
+        carry -= STEP;
+        steps++;
+      }
+      if (steps === 0) moving = true;
+      draw(radius);
+
+      if (moving || pointer.x > -1e3) {
+        requestAnimationFrame(frame);
+      } else {
+        running = false;
+        last = 0;
+        carry = 0;
+      }
+    }
+
+    function wake() {
+      if (running) return;
+      running = true;
+      requestAnimationFrame(frame);
+    }
+
+    function setPointer(e: PointerEvent) {
+      const box = canvas.getBoundingClientRect();
+      pointer = { x: e.clientX - box.left, y: e.clientY - box.top };
+      wake();
+    }
+    function clearPointer() {
+      pointer = { x: -1e4, y: -1e4 };
+      wake();
+    }
+
+    canvas.addEventListener("pointermove", setPointer);
+    canvas.addEventListener("pointerdown", setPointer);
+    canvas.addEventListener("pointerleave", clearPointer);
+    canvas.addEventListener("pointercancel", clearPointer);
+    canvas.addEventListener("pointerup", e => {
+      if (e.pointerType !== "mouse") clearPointer();
+    });
+
+    new ResizeObserver(() => {
+      if (canvas.clientWidth !== W) {
+        build();
+        wake();
+      }
+    }).observe(canvas);
+
+    new MutationObserver(() => {
+      readTheme();
+      wake();
+    }).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
+
+    readTheme();
+    build();
+    wake();
+  }
+
+  function init() {
+    document
+      .querySelectorAll<HTMLCanvasElement>("canvas[data-kufic]")
+      .forEach(start);
+  }
+
+  init();
+  document.addEventListener("astro:page-load", init);
+</script>

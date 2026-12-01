@@ -1,6 +1,4 @@
 ---
-import LinkButton from "./LinkButton.astro";
-import socialIcons from "@assets/socialIcons";
 
 const URL = Astro.url;
 
@@ -38,29 +36,22 @@ const shareLinks = [
 ] as const;
 ---
 
-<div class={`social-icons`}>
-  <span class="italic">Share this post on:</span>
-  <div class="text-center">
-    {
-      shareLinks.map(social => (
-        <LinkButton
-          href={`${social.href + URL}`}
-          className="link-button"
-          title={social.linkTitle}
-        >
-          <Fragment set:html={socialIcons[social.name]} />
-          <span class="sr-only">{social.linkTitle}</span>
-        </LinkButton>
-      ))
-    }
-  </div>
-</div>
+<p class="share">
+  Share on
+  {
+    shareLinks.map((social, index) => (
+      <>
+        <a href={`${social.href + URL}`} title={social.linkTitle}>
+          {social.name === "Mail" ? "Email" : social.name}
+        </a>
+        {index < shareLinks.length - 1 ? ", " : "."}
+      </>
+    ))
+  }
+</p>
 
 <style>
-  .social-icons {
-    @apply flex flex-col flex-wrap items-center justify-center gap-1 sm:items-start;
-  }
-  .link-button {
-    @apply scale-90 p-2 hover:rotate-6 sm:p-1;
+  .share a {
+    @apply text-skin-muted underline decoration-skin-accent/40 decoration-1 underline-offset-4 transition-colors hover:text-skin-base;
   }
 </style>
