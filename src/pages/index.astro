@@ -27,23 +27,42 @@ const homepageTitle = `${SITE.author} — Institution builder, strategic operato
       <div>
         <dt>Now</dt>
         <dd>
-          Advising the <a class="ink-link" href="https://aeinstein.org/"
-            >Albert Einstein Institution</a
-          > on strategy. Building <a
-            class="ink-link"
-            href="https://usesilkworm.com/">Silkworm</a
-          >, an AI tool for UK criminal barristers. Researching how to supervise
-          AI agents at scale, and how AI concentrates power.
+          <ul>
+            <li>
+              Researching how to <a
+                class="ink-link"
+                href="https://agencyatscale.org/"
+                >supervise AI agents at scale</a
+              >, and how AI concentrates power
+            </li>
+            <li>
+              Building <a class="ink-link" href="https://usesilkworm.com/"
+                >Silkworm</a
+              >, an AI tool for UK criminal barristers
+            </li>
+            <li>
+              Advising the <a class="ink-link" href="https://aeinstein.org/"
+                >Albert Einstein Institution</a
+              > on strategy
+            </li>
+          </ul>
         </dd>
       </div>
       <div>
         <dt>Before</dt>
         <dd>
-          Founded <a class="ink-link" href="https://kawaakibi.org/"
-            >Kawaakibi Foundation</a
-          >. Wrote <a class="ink-link" href="https://menacrisisfactory.com"
-            ><i>The Middle East Crisis Factory</i></a
-          >.
+          <ul>
+            <li>
+              Founded <a class="ink-link" href="https://kawaakibi.org/"
+                >Kawaakibi Foundation</a
+              >
+            </li>
+            <li>
+              Wrote <a class="ink-link" href="https://menacrisisfactory.com/"
+                ><i>The Middle East Crisis Factory</i></a
+              >
+            </li>
+          </ul>
         </dd>
       </div>
     </dl>
@@ -92,6 +111,10 @@ const homepageTitle = `${SITE.author} — Institution builder, strategic operato
   }
   .bio dd {
     @apply m-0;
+  }
+  /* One item per line, no bullet markers; a little air between items. */
+  .bio li + li {
+    @apply mt-1.5 lg:mt-1;
   }
   @media (min-width: 1024px) {
     .bio > div {
