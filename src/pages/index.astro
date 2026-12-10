@@ -117,7 +117,14 @@ const homepageTitle = `${SITE.author} — Institution builder, strategic operato
   .bio dd {
     @apply m-0;
   }
-  /* One item per line, no bullet markers; a little air between items. */
+  /* Bullet markers with a hanging indent, so wrapped lines read as one item. */
+  .bio ul {
+    list-style: disc;
+    padding-left: 1.1em;
+  }
+  .bio li::marker {
+    color: rgb(var(--color-muted));
+  }
   .bio li + li {
     @apply mt-1.5 lg:mt-1;
   }

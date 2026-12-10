@@ -3,46 +3,16 @@ layout: ../layouts/AboutLayout.astro
 title: "About"
 ---
 
-I co-founded [Kawaakibi Foundation](https://kawaakibi.org/), a MENA human rights organisation. I also built [Silkworm](https://usesilkworm.com/), an AI legal tool for UK criminal barristers. My career has taken me from mechanical engineering and deep-tech startups to civil society and emerging technologies, but the common thread has been building systems that solve difficult problems.
+I start institutions and build them, from organisations and research programmes to AI tools. The problem I keep returning to is holding power to account: authoritarian governments, disinformation-friendly digital platforms, and now AI agents no one is adequately supervising.
 
-My book, [The Middle East Crisis Factory](https://menacrisisfactory.com/), is a primer on our region's past and how the vicious cycle of terrorism, tyranny and foreign intervention was born, as well as how we can build a better future.
+## What I've built
 
-Before all of this I was a mechanical engineer, doing product design/development in both startups and FTSE500 companies.
+**[Kawaakibi Foundation](https://kawaakibi.org/):** I co-founded Kawaakibi Foundation and served as Head of Operations, then Executive Director from 2024, building it from nothing into an international team. I built a research programme on online disinformation. Our work influenced Twitter's product and policy leaders on coordinated manipulation in Arabic, and preceded several major takedowns of Saudi bot networks. We briefed and trained senior EU officials on the topic, and Federal investigators, UN special rapporteurs and media organisations drew on our investigations. I also created Shefa, a trauma recovery programme for activists.
 
-## Roles and projects
+**At [Albert Einstein Institution](https://aeinstein.org/):** I joined at a turning point, when the institution's future was uncertain after the passing of its founder. I helped the Executive Director rebuild, develop a new five-year strategy and recruit a senior team. I now advise on strategy and new projects, including a movement training platform.
 
-<details>
-<summary><strong>Kawaakibi Foundation</strong> - Co-founder</summary>
+I also built Silkworm, an AI tool that helps barristers work through large case bundles, magnifying their capacity. I built it end to end and took it from concept to production in weeks, and built evals to compare models on cost, accuracy and latency. The product is now used in multiple barristers' chambers, and supports the criminal legal system daily. [Building Silkworm →](/posts/building-silkworm/)
 
-We work on long-term systems change and collective liberation in the MENA region, by envisioning and implementing projects that have a potentially revolutionary impact on the state of human rights.
+***The Middle East Crisis Factory*** (co-author, Hurst, 2021). Co-written with Iyad El-Baghdadi, the book explains how a vicious cycle of authoritarianism, terrorism and foreign intervention have shaped the region, and how a better future could be built. [menacrisisfactory.com →](https://menacrisisfactory.com/)
 
-Our disinformation research program exposed how authoritarian governments use online disinformation as a tool to influence the policy and actions of allies, shift domestic public opinion, and hound or intimidate dissent. The most high-profile examples of this include the Saudi government's hack of Jeff Bezos to attempt to quell reporting on the murder of Jamal Khashoggi (through the Washington Post, which he owned), and influence operations to dilute human rights standards and attract western support for regional dictatorships through the Abrahamic Accords with Israel. This work informed policy decisions at major tech platforms, as well as the European Union.
-
-I also led Shefa, our pioneering program to develop a culturally grounded and highly-effective protocol for trauma recovery in activists. It has supported the successful recovery of dozens of frontline activists, helping rebuild the personal resilience that underpins sustained civic action.
-
-</details>
-
-<details>
-<summary><strong>Albert Einstein Institution</strong> - Strategic advisor</summary>
-
-I'm a strategic advisor at the [Albert Einstein Institution](https://aeinstein.org/), where we study and educate on what makes strategic nonviolent action more effective and form part of a recursive link between research and frontline movements.
-
-I joined the organisation after the passing of its founder, the legendary nonviolent action theorist Dr Gene Sharp, when its continued existence was in question. Alongside the Executive Director I worked on developing the organisation's future strategy, recruiting senior staff, fundraising, and planning and implementing new projects, including the People-Powered Training Platform and a new program on incorporating Unarmed Civilian-Based Defense into defense policy.
-
-</details>
-
-<details>
-<summary><strong>The Middle East Crisis Factory</strong> - Author</summary>
-
-My book, [The Middle East Crisis Factory](https://menacrisisfactory.com/), is a primer on our region's past and how the vicious cycle of terrorism, tyranny and foreign intervention was born, as well as how we can build a better future.
-
-</details>
-
-<details>
-<summary><strong>Mechanical engineering</strong> - Product design and development</summary>
-
-Developed and industrialised new mechanical products for machinery manufacturers. Responsible for full R&D lifecycle: design engineering, simulation and testing, prototype development, validation, manufacturing engineering, cost optimisation, and production readiness. Experience spanned CAD, FEA, test rig development, advanced metrology, additive manufacturing, tooling and fixture design, supplier collaboration, and design-for-manufacture.
-
-First engineering hire at an optical metrology startup developing advanced non-contact measurement systems for aerospace manufacturing. Contributed across product design, experimental development, process engineering and manufacturing processes, as the company scaled to production use with leading aerospace manufacturers.
-
-</details>
+Earlier, I also worked as an engineer in R&D, product design and aerospace metrology, including as first engineering hire at an optical-metrology startup.
