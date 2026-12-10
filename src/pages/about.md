@@ -46,5 +46,3 @@ Developed and industrialised new mechanical products for machinery manufacturers
 First engineering hire at an optical metrology startup developing advanced non-contact measurement systems for aerospace manufacturing. Contributed across product design, experimental development, process engineering and manufacturing processes, as the company scaled to production use with leading aerospace manufacturers.
 
 </details>
-
-I also offer [consulting for organisations facing complex political, organisational and financial challenges](/consulting/).
