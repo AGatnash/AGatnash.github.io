@@ -11,7 +11,6 @@ function render() {
 function disconnected() {
   characteristic = undefined;
   $('status').textContent = 'Not connected';
-  $('message').textContent = '';
   render();
 }
 function explain(error) {
@@ -31,6 +30,7 @@ async function connectSelected(selected) {
 $('connect').addEventListener('click', async () => {
   if (connecting || busy) return;
   connecting = true; render(); $('status').textContent = 'Choose your Pixel-G1s…';
+  $('message').textContent = '';
   try {
     const selected = await navigator.bluetooth.requestDevice({filters: [{namePrefix: 'Pixel'}, {namePrefix: 'PIXEL'}], optionalServices: [SERVICE]});
     await connectSelected(selected);
@@ -39,7 +39,11 @@ $('connect').addEventListener('click', async () => {
     $('status').textContent = 'Not connected'; $('message').textContent = explain(error);
   } finally { connecting = false; render(); }
 });
-$('disconnect').addEventListener('click', () => { device?.gatt?.disconnect(); disconnected(); });
+$('disconnect').addEventListener('click', () => {
+  device?.gatt?.disconnect();
+  disconnected();
+  $('message').textContent = '';
+});
 for (const [id, suffix] of [['brightness','%'],['kelvin',' K'],['hue','°'],['saturation','%']]) {
   $(id).addEventListener('input', () => { $(`${id}-value`).textContent = $(id).value + suffix; });
 }
@@ -51,7 +55,9 @@ async function apply(label, build) {
     if (!connected()) throw new Error('Light disconnected before the command completed.');
     $('message').textContent = '';
   } catch (error) {
-    device?.gatt?.disconnect(); disconnected(); $('message').textContent = explain(error);
+    device?.gatt?.disconnect();
+    disconnected();
+    $('message').textContent = `${label} failed. ${error.message} Reconnect and try again.`;
   } finally { busy = false; render(); }
 }
 const number = id => Number($(id).value);
