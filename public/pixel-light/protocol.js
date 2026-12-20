@@ -46,7 +46,7 @@ export async function sendPackets(characteristic, packets, connected, timeoutMs 
       const deadline = new Promise((_, reject) => {
         timer = setTimeout(() => reject(new Error('Bluetooth write timed out')), timeoutMs);
       });
-      await Promise.race([characteristic.writeValueWithoutResponse(packet), deadline]);
+      await Promise.race([characteristic.writeValueWithResponse(packet), deadline]);
     } catch (error) {
       throw new Error(`${label}: ${error.message || 'Bluetooth write failed'}.`, {cause: error});
     } finally {

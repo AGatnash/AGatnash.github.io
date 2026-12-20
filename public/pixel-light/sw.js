@@ -1,4 +1,4 @@
-const CACHE = 'pixel-light-v4';
+const CACHE = 'pixel-light-v5';
 const FILES = ['./','./index.html','./style.css','./app.js','./protocol.js','./connection.js','./manifest.webmanifest','./icon.svg'];
 self.addEventListener('install', event => event.waitUntil(caches.open(CACHE).then(cache =>
   cache.addAll(FILES.map(file => new Request(new URL(file, self.registration.scope), {cache: 'reload'})))

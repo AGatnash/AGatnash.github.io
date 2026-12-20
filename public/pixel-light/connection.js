@@ -16,7 +16,7 @@ export async function openLight(device, serviceId, controlId, timeoutMs = 15000)
     const server = await device.gatt.connect(); checkDeadline();
     const service = await server.getPrimaryService(serviceId); checkDeadline();
     const characteristic = await service.getCharacteristic(controlId); checkDeadline();
-    if (!characteristic.properties.writeWithoutResponse) throw new Error('This device does not support the required write mode.');
+    if (!characteristic.properties.write) throw new Error('This device does not support the required write mode.');
     return characteristic;
   };
   try {

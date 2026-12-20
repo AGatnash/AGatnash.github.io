@@ -10,7 +10,7 @@ test('a stalled write identifies its packet and never sends the following packet
   const writes = [];
   let finishWrite;
   const characteristic = {
-    writeValueWithoutResponse(packet) {
+    writeValueWithResponse(packet) {
       writes.push(packet);
       return new Promise(resolve => { finishWrite = resolve; });
     },
@@ -25,7 +25,7 @@ test('a stalled write identifies its packet and never sends the following packet
 test('a failure on the second packet preserves the browser error', async () => {
   const packets = brightness(50);
   const characteristic = {
-    async writeValueWithoutResponse(packet) {
+    async writeValueWithResponse(packet) {
       if (packet === packets[1]) throw new Error('GATT write failed');
     },
   };

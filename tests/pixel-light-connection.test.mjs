@@ -14,7 +14,7 @@ test('automatic selection uses only granted devices and avoids ambiguous or revo
 });
 test('connecting discovers the writable characteristic but sends no settings', async () => {
   let writes = 0;
-  const characteristic = {properties:{writeWithoutResponse:true}, writeValueWithoutResponse(){writes++;}};
+  const characteristic = {properties:{write:true}, writeValueWithResponse(){writes++;}};
   const device = {gatt:{connect:async()=>({getPrimaryService:async id=>{
     assert.equal(id,'service'); return {getCharacteristic:async id=>{assert.equal(id,'control'); return characteristic;}};
   }}),disconnect(){}}};
