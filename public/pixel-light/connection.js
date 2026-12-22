@@ -6,6 +6,17 @@ export async function permittedLight(bluetooth, rememberedId) {
   return lights.length === 1 ? lights[0] : undefined;
 }
 
+// Acknowledged writes come first: only they prove that the light received a packet.
+export function writeModes({properties}) {
+  return [properties.write && 'with', properties.writeWithoutResponse && 'without'].filter(Boolean);
+}
+
+// Two attempts at most. The second uses the other write mode when the light has one.
+export function attemptModes(available, preferred) {
+  const first = available.includes(preferred) ? preferred : available[0];
+  return [first, available.find(mode => mode !== first) || first];
+}
+
 export async function openLight(device, serviceId, controlId, timeoutMs = 15000) {
   let expired = false;
   let timer;
@@ -16,7 +27,7 @@ export async function openLight(device, serviceId, controlId, timeoutMs = 15000)
     const server = await device.gatt.connect(); checkDeadline();
     const service = await server.getPrimaryService(serviceId); checkDeadline();
     const characteristic = await service.getCharacteristic(controlId); checkDeadline();
-    if (!characteristic.properties.write) throw new Error('This device does not support the required write mode.');
+    if (!writeModes(characteristic).length) throw new Error('This device does not accept Bluetooth writes.');
     return characteristic;
   };
   try {

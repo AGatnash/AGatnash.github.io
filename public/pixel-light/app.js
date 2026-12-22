@@ -1,7 +1,13 @@
 import {SERVICE, CONTROL, brightness, cct, hsi, sendPackets} from './protocol.js';
-import {permittedLight, openLight} from './connection.js';
+import {permittedLight, openLight, writeModes, attemptModes} from './connection.js';
+const VERSION = 'v6';
 const $ = id => document.getElementById(id);
 let device, characteristic, busy = false, connecting = false;
+const MODE_NAMES = {with: 'acknowledged', without: 'unacknowledged'};
+const stored = key => { try { return localStorage.getItem(key); } catch { return null; } };
+const store = (key, value) => { try { localStorage.setItem(key, value); } catch {} };
+// Shown on this page only; nothing is sent anywhere.
+function log(line) { $('log').textContent += `${new Date().toLocaleTimeString()} ${line}\n`; }
 const connected = () => !!device?.gatt?.connected && !!characteristic;
 function render() {
   $('fieldset').disabled = !connected() || busy;
@@ -23,7 +29,8 @@ async function connectSelected(selected) {
     device = selected; device.addEventListener('gattserverdisconnected', disconnected);
     $('status').textContent = 'Connecting…';
     characteristic = await openLight(device, SERVICE, CONTROL);
-    try { localStorage.setItem('pixel-light-device', device.id); } catch {}
+    store('pixel-light-device', device.id);
+    log(`Connected. Write modes: ${writeModes(characteristic).map(mode => MODE_NAMES[mode]).join(', ')}`);
     $('status').textContent = `Connected · ${device.name || 'Pixel light'}`;
     $('message').textContent = '';
 }
@@ -37,6 +44,7 @@ $('connect').addEventListener('click', async () => {
   } catch (error) {
     characteristic = undefined; device?.gatt?.disconnect();
     $('status').textContent = 'Not connected'; $('message').textContent = explain(error);
+    log(`Connect failed: ${error.name}: ${error.message}`);
   } finally { connecting = false; render(); }
 });
 $('disconnect').addEventListener('click', () => {
@@ -51,8 +59,27 @@ async function apply(label, build) {
   if (busy || !connected()) return;
   busy = true; render(); $('message').textContent = `Sending ${label.toLowerCase()}…`;
   try {
-    await sendPackets(characteristic, build(), connected);
-    if (!connected()) throw new Error('Light disconnected before the command completed.');
+    const packets = build();
+    const choice = $('write-mode').value;
+    const modes = choice === 'auto' ? attemptModes(writeModes(characteristic), stored('pixel-light-mode')) : [choice, choice];
+    for (const [attempt, mode] of modes.entries()) {
+      try {
+        await sendPackets(characteristic, packets, connected, 5000, mode);
+        if (!connected()) throw new Error('Light disconnected before the command completed.');
+        log(`${label}: sent, ${MODE_NAMES[mode]}`);
+        if (choice === 'auto') store('pixel-light-mode', mode);
+        break;
+      } catch (error) {
+        log(`${label}: ${MODE_NAMES[mode]} failed: ${error.message}`);
+        if (attempt === modes.length - 1) throw error;
+        // A stalled write blocks its connection, so retry the whole command on a new one.
+        // Every command sets absolute values, so sending it twice is harmless.
+        device.gatt.disconnect();
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        await connectSelected(device);
+        $('message').textContent = `Retrying ${label.toLowerCase()}…`;
+      }
+    }
     $('message').textContent = '';
   } catch (error) {
     device?.gatt?.disconnect();
@@ -64,6 +91,13 @@ const number = id => Number($(id).value);
 $('apply-brightness').addEventListener('click', () => apply('Brightness', () => brightness(number('brightness'))));
 $('apply-cct').addEventListener('click', () => apply('White temperature', () => cct(number('kelvin'),number('brightness'))));
 $('apply-hsi').addEventListener('click', () => apply('Colour', () => hsi(number('hue'),number('saturation'),number('brightness'))));
+$('write-mode').value = stored('pixel-light-choice') || 'auto';
+$('write-mode').addEventListener('change', () => store('pixel-light-choice', $('write-mode').value));
+log(`Page ${VERSION}`);
+navigator.userAgentData?.getHighEntropyValues(['platformVersion', 'fullVersionList', 'model']).then(info => {
+  const browser = info.fullVersionList?.find(({brand}) => brand === 'Google Chrome') || info.fullVersionList?.[0];
+  log(`${info.platform} ${info.platformVersion}, ${browser?.brand} ${browser?.version}, ${info.model}`);
+}).catch(() => {});
 $('controls').addEventListener('submit', e => e.preventDefault());
 if (!window.isSecureContext || !navigator.bluetooth) {
   $('connect').disabled = true;
@@ -74,8 +108,7 @@ if (!window.isSecureContext || !navigator.bluetooth) {
   connecting = true; render();
   (async () => {
     try {
-      let rememberedId;
-      try { rememberedId = localStorage.getItem('pixel-light-device'); } catch {}
+      const rememberedId = stored('pixel-light-device');
       const selected = await permittedLight(navigator.bluetooth, rememberedId);
       if (selected) await connectSelected(selected);
     } catch {

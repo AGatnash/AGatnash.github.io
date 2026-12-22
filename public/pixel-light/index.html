@@ -30,5 +30,11 @@
         <input id="saturation" type="range" min="0" max="100" value="100"><button type="button" id="apply-hsi">Apply colour</button></section>
     </fieldset>
   </form>
+  <details>
+    <summary>Troubleshooting</summary>
+    <label for="write-mode">Bluetooth write mode</label>
+    <select id="write-mode"><option value="auto">Automatic</option><option value="with">Acknowledged</option><option value="without">Unacknowledged</option></select>
+    <pre id="log"></pre>
+  </details>
 </main><script type="module" src="app.js"></script>
 </body></html>

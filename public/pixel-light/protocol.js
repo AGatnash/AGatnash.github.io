@@ -36,8 +36,9 @@ export function hsi(hue, saturation, level) {
   integer(hue, 0, 360); integer(saturation, 0, 100); integer(level, 0, 100);
   return frame(0x0143, [hue >>> 8, hue & 255, 0, saturation, 0, level]);
 }
-// No queued replay: a failed or disconnected write stops the command immediately.
-export async function sendPackets(characteristic, packets, connected, timeoutMs = 5000) {
+// A failed or disconnected write stops this attempt immediately; the caller decides whether to retry.
+export async function sendPackets(characteristic, packets, connected, timeoutMs = 5000, mode = 'with') {
+  const write = packet => mode === 'without' ? characteristic.writeValueWithoutResponse(packet) : characteristic.writeValueWithResponse(packet);
   for (const [index, packet] of packets.entries()) {
     const label = `Packet ${index + 1} of ${packets.length}`;
     if (!connected()) throw new Error(`${label}: light disconnected.`);
@@ -46,7 +47,7 @@ export async function sendPackets(characteristic, packets, connected, timeoutMs 
       const deadline = new Promise((_, reject) => {
         timer = setTimeout(() => reject(new Error('Bluetooth write timed out')), timeoutMs);
       });
-      await Promise.race([characteristic.writeValueWithResponse(packet), deadline]);
+      await Promise.race([write(packet), deadline]);
     } catch (error) {
       throw new Error(`${label}: ${error.message || 'Bluetooth write failed'}.`, {cause: error});
     } finally {

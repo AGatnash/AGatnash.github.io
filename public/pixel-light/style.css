@@ -20,3 +20,4 @@ input[type=range]{width:100%;margin:8px 0 12px;accent-color:var(--accent);min-he
 #message:empty{display:none}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
 [hidden]{display:none!important}
+details{margin-top:24px}summary{cursor:pointer}details label{display:block;margin:12px 0 4px}select{font:inherit;padding:8px;width:100%}#log{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;user-select:text}

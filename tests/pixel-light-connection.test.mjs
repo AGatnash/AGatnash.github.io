@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 const source = await readFile(new URL('../public/pixel-light/connection.js', import.meta.url), 'utf8');
-const {permittedLight, openLight} = await import('data:text/javascript,' + encodeURIComponent(source));
+const {permittedLight, openLight, writeModes, attemptModes} = await import('data:text/javascript,' + encodeURIComponent(source));
 test('automatic selection uses only granted devices and avoids ambiguous or revoked choices', async () => {
   const a = {id:'a', name:'Pixel-G1s'}, b = {id:'b', name:'Pixel-G1s'};
   assert.equal(await permittedLight({}, 'a'), undefined);
@@ -28,4 +28,11 @@ test('unavailable light times out and a late connection is disconnected rather t
   resolveConnect({getPrimaryService(){discoveries++;}});
   await new Promise(resolve=>setTimeout(resolve,0));
   assert.equal(discoveries,0); assert.equal(disconnects,2);
+});
+test('the retry switches write mode when the light offers both', () => {
+  assert.deepEqual(writeModes({properties:{write:true, writeWithoutResponse:true}}), ['with','without']);
+  assert.deepEqual(writeModes({properties:{writeWithoutResponse:true}}), ['without']);
+  assert.deepEqual(attemptModes(['with','without'], null), ['with','without']);
+  assert.deepEqual(attemptModes(['with','without'], 'without'), ['without','with']);
+  assert.deepEqual(attemptModes(['without'], 'with'), ['without','without']);
 });
