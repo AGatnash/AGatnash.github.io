@@ -1,6 +1,6 @@
 import {SERVICE, CONTROL, brightness, cct, hsi, sendPackets} from './protocol.js';
-import {permittedLight, openLight, writeModes, attemptModes} from './connection.js';
-const VERSION = 'v6';
+import {permittedLight, openLightPatiently, writeModes, attemptModes} from './connection.js';
+const VERSION = 'v7';
 const $ = id => document.getElementById(id);
 let device, characteristic, busy = false, connecting = false;
 const MODE_NAMES = {with: 'acknowledged', without: 'unacknowledged'};
@@ -28,7 +28,11 @@ async function connectSelected(selected) {
     if (device) device.removeEventListener('gattserverdisconnected', disconnected);
     device = selected; device.addEventListener('gattserverdisconnected', disconnected);
     $('status').textContent = 'Connecting…';
-    characteristic = await openLight(device, SERVICE, CONTROL);
+    const opened = await openLightPatiently(device, SERVICE, CONTROL, error => {
+      log(`No answer from light, reconnecting: ${error.message}`);
+      $('status').textContent = 'Light not answering, reconnecting…';
+    });
+    characteristic = opened;
     store('pixel-light-device', device.id);
     log(`Connected. Write modes: ${writeModes(characteristic).map(mode => MODE_NAMES[mode]).join(', ')}`);
     $('status').textContent = `Connected · ${device.name || 'Pixel light'}`;
@@ -71,11 +75,13 @@ async function apply(label, build) {
         break;
       } catch (error) {
         log(`${label}: ${MODE_NAMES[mode]} failed: ${error.message}`);
+        // Start with the other mode next time, in case the retry below cannot connect.
+        if (choice === 'auto' && attempt === 0) store('pixel-light-mode', modes[1]);
         if (attempt === modes.length - 1) throw error;
         // A stalled write blocks its connection, so retry the whole command on a new one.
         // Every command sets absolute values, so sending it twice is harmless.
         device.gatt.disconnect();
-        await new Promise(resolve => setTimeout(resolve, 1000));
+        await new Promise(resolve => setTimeout(resolve, 3000));
         await connectSelected(device);
         $('message').textContent = `Retrying ${label.toLowerCase()}…`;
       }
@@ -85,6 +91,7 @@ async function apply(label, build) {
     device?.gatt?.disconnect();
     disconnected();
     $('message').textContent = `${label} failed. ${error.message} Reconnect and try again.`;
+    log(`${label}: gave up: ${error.message}`);
   } finally { busy = false; render(); }
 }
 const number = id => Number($(id).value);

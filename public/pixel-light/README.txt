@@ -14,6 +14,8 @@ multiple lights without a saved choice, or an unavailable light fall back to
 Connect light. No automatic permission picker or setting writes on load.
 If a command fails, it is resent once on a new connection, using the light's
 other write mode if it has one. The mode that worked is remembered.
+If the light connects but its service is missing, the page reconnects up to
+twice more, because Chrome on Android reports a failed scan that way.
 Troubleshooting shows the page version, browser, write modes and each result.
 That log stays on the page. A write mode can also be forced there.
 The default requested brightness is 5%; Apply is still required to change it.

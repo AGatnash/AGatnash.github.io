@@ -40,3 +40,19 @@ export async function openLight(device, serviceId, controlId, timeoutMs = 15000)
     })]);
   } finally { clearTimeout(timer); }
 }
+
+// Chrome on Android reports a failed service scan as "no services found", so NotFoundError
+// here usually means that the light did not answer. Drop the link and give it time to recover.
+export async function openLightPatiently(device, serviceId, controlId, onRetry = () => {}, waits = [3000, 6000]) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await openLight(device, serviceId, controlId);
+    } catch (error) {
+      if (error.name !== 'NotFoundError') throw error;
+      device.gatt.disconnect();
+      if (attempt === waits.length) throw new Error('The light connected but did not answer. Unplug it for 10 seconds, then plug it in.', {cause: error});
+      onRetry(error);
+      await new Promise(resolve => setTimeout(resolve, waits[attempt]));
+    }
+  }
+}
