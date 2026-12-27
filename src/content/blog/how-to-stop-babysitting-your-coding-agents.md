@@ -1,5 +1,5 @@
 ---
-title: "How to stop babysitting your coding agents"
+title: "How to get 10x more done with your coding agents"
 author: Ahmed Gatnash
 pubDatetime: 2026-12-27T21:20:00Z
 featured: false
