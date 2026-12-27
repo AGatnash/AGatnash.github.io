@@ -8,7 +8,6 @@ draft: false
 tags:
   - islam
   - spirituality
-ogImage: https://res.cloudinary.com/noezectz/v1663745737/astro-paper/astropaper-x-forestry-og_kqfwp0.png
 description:
   Maybe there are spiritual aspects to prayer that our contemporary religious culture has neglected.
 ---
